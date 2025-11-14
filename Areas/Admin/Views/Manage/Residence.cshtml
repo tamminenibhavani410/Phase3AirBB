@@ -1,0 +1,137 @@
+@model Residence
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewBag.Title = "Manage Residences";
+    // Convert ViewBag lists to SelectList
+    var locationItems = new SelectList((IEnumerable<Location>)ViewBag.Locations ?? new List<Location>(), "LocationID", "Name");
+    var ownerItems = new SelectList((IEnumerable<Client>)ViewBag.Owners ?? new List<Client>(), "UserID", "Name");
+}
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+}
+
+<div class="card">
+  <div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs" id="residenceTabs" role="tablist">
+      <li class="nav-item">
+        <a class="nav-link active" id="add-res-tab" data-bs-toggle="tab" href="#add-res" role="tab">Add New</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="list-res-tab" data-bs-toggle="tab" href="#list-res" role="tab">List & Manage</a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card-body tab-content">
+    <!-- Add New Residence -->
+    <div class="tab-pane fade show active" id="add-res" role="tabpanel">
+      <form asp-area="Admin" asp-controller="Manage" asp-action="ResidenceCreate" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label asp-for="LocationID" class="form-label">Location</label>
+            <select asp-for="LocationID" asp-items="locationItems" class="form-select">
+              <option value="">-- Select Location --</option>
+            </select>
+            <span asp-validation-for="LocationID" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-6 mb-3">
+                        <label asp-for="ClientID" class="form-label">Owner</label>
+                        <select asp-for="ClientID" asp-items="ownerItems" class="form-select">
+              <option value="">-- Select Owner --</option>
+            </select>
+                        <span asp-validation-for="ClientID" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label asp-for="GuestNumber" class="form-label"></label>
+            <input asp-for="GuestNumber" type="number" min="1" class="form-control" />
+            <span asp-validation-for="GuestNumber" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label asp-for="BedroomNumber" class="form-label"></label>
+            <input asp-for="BedroomNumber" type="number" min="0" class="form-control" />
+            <span asp-validation-for="BedroomNumber" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label asp-for="BathroomNumber" class="form-label"></label>
+            <input asp-for="BathroomNumber" class="form-control" placeholder="e.g. 1 or 1.5" />
+            <span asp-validation-for="BathroomNumber" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label asp-for="BuildYear" class="form-label"></label>
+            <input asp-for="BuildYear" type="number" class="form-control" />
+            <span asp-validation-for="BuildYear" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-4 mb-3">
+            <label asp-for="PricePerNight" class="form-label"></label>
+            <input asp-for="PricePerNight" type="number" step="0.01" class="form-control" />
+            <span asp-validation-for="PricePerNight" class="text-danger"></span>
+          </div>
+
+          <div class="col-md-8 mb-3">
+            <label asp-for="ResidencePicture" class="form-label">Picture</label>
+            <input asp-for="ResidencePicture" class="form-control" />
+            <span asp-validation-for="ResidencePicture" class="text-danger"></span>
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <button type="submit" class="btn btn-primary">Create Residence</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- List & Manage Residences -->
+    <div class="tab-pane fade" id="list-res" role="tabpanel">
+      @{
+          var residences = ViewBag.Residences as IEnumerable<Residence> ?? new List<Residence>();
+      }
+      <table class="table table-striped table-bordered mt-3">
+        <thead>
+          <tr><th>Id</th><th>Name</th><th>Location</th><th>Owner</th><th>Price</th><th style="width:170px">Actions</th></tr>
+        </thead>
+        <tbody>
+        @foreach(var r in residences) {
+            <tr>
+                <td>@r.ResidenceID</td>
+                <td>@r.Name</td>
+                <td>@r.Location?.Name</td>
+                <td>@r.ClientID</td>
+                <td>@string.Format("{0:C}", r.PricePerNight)</td>
+                <td>
+                    <a asp-area="Admin" asp-controller="Manage" asp-action="ResidenceEdit" asp-route-id="@r.ResidenceID" class="btn btn-sm btn-outline-secondary me-1">Edit</a>
+                    <form asp-area="Admin" asp-controller="Manage" asp-action="ResidenceDelete" asp-route-id="@r.ResidenceID" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-sm btn-danger" onclick="return confirm('Delete residence?')">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
